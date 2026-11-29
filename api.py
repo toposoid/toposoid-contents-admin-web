@@ -16,7 +16,7 @@
 
 
 from fastapi import FastAPI, File, UploadFile, Header, Depends
-from ToposoidCommon.model import KnowledgeForImage, KnowledgeForTable, StatusInfo, TransversalState, Document, DocumentRegistration, KnowledgeRegisterHistoryCount, DocumentAnalysisResultHistoryRecord, RegisteredImageContentResult, RegisteredTableContentResult, RegisteredDocumentContentResult
+from ToposoidCommon.model import KnowledgeForImage, KnowledgeForTable, Propositions, StatusInfo, TransversalState, Document, DocumentRegistration, KnowledgeRegisterHistoryCount, DocumentAnalysisResultHistoryRecord, RegisteredImageContentResult, RegisteredTableContentResult, RegisteredDocumentContentResult
 from ToposoidCommon.constants import FeatureType
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
@@ -189,7 +189,11 @@ def analyzePdfDocument(document: Document, X_TOPOSOID_TRANSVERSAL_STATE: Optiona
     try:   
         filename = f"contents/documents/{document.documentId}.pdf"
         pdf2Knowledge = Pdf2Knowledge()
-        propositions = pdf2Knowledge.pdf2Knowledge(document.documentId, filename, transversalState, 0.03, 0.03, isTest=False)        
+        propositions:Propositions = pdf2Knowledge.pdf2Knowledge(document.documentId, filename, transversalState, 0.03, 0.03, isTest=False)        
+        #アップロードされたファイル名と実ファイル名が異なるので補正    
+        for kwnoledgeList in propositions.propositions:
+            for knowledge in kwnoledgeList:
+                knowledge.knowledgeForDocument.filename = document.filename        
         addDocumentAnalysisResultHistory(ANALYSIS_COMPLETED, document.documentId, document.filename, X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""), totalSeparatedNumber=len(propositions.propositions))
         LOG.info(f"Pdf Analysis completed.", transversalState)
         return JSONResponse(content=jsonable_encoder(propositions))
