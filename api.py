@@ -29,7 +29,7 @@ import traceback
 from middleware import ErrorHandlingMiddleware
 from fastapi.staticfiles import StaticFiles
 import shutil
-import uuid
+#import uuid
 import ToposoidCommon as tc
 from ToposoidPdfAnalyzer import Pdf2Knowledge
 from ElasiticMQUtils import sendMessage
@@ -43,6 +43,7 @@ import io
 import csv
 
 LOG = tc.LogUtils(__name__)
+ID_GENERATOR = tc.IdUtils()
 TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE = os.environ["TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE"]
 
 app = FastAPI(
@@ -160,7 +161,7 @@ def registerDocument(document: Document, X_TOPOSOID_TRANSVERSAL_STATE: Optional[
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
     try:        
         #ファイルはdocument.urlに保存されている前提
-        document.documentId = str(uuid.uuid1())
+        document.documentId = ID_GENERATOR.generateId()
         target = "contents/" + document.url.replace(os.environ["TOPOSOID_CONTENTS_URL"], "")
         originalFilename = getOriginalFilename(FeatureType.DOCUMENT, target)
         document.size = os.path.getsize(target)
