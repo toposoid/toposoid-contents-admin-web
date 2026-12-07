@@ -17,7 +17,7 @@
 from fastapi.testclient import TestClient
 from fastapi import status
 from api import app
-from ToposoidCommon.model import TransversalState, Propositions, DocumentRegistration, Document, KnowledgeRegisterHistoryCount, DocumentAnalysisResultHistoryRecord, StatusInfo, RegisteredImageContentResult, RegisteredTableContentResult, RegisteredDocumentContentResult
+from ToposoidCommon.model import KeyValueStoreInfo, TransversalState, Propositions, DocumentRegistration, Document, KnowledgeRegisterHistoryCount, DocumentAnalysisResultHistoryRecord, StatusInfo, RegisteredImageContentResult, RegisteredTableContentResult, RegisteredDocumentContentResult
 import numpy as np
 from time import sleep
 import pytest
@@ -34,8 +34,11 @@ import urllib
 import tempfile
 from charset_normalizer import from_bytes
 import io
+import ToposoidCommon as tc
 
 TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE = os.environ["TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE"]
+IN_MEMORY_DB_UTILS =  tc.InMemoryDbUtils()
+RSA_UTILS = tc.RsaUtils()
 
 class TestToposoidContentsAdminWeb(object):
 
@@ -43,15 +46,20 @@ class TestToposoidContentsAdminWeb(object):
     vector = list(np.random.rand(768))
     id1 = ""
     id2 = ""
-    transversalState = str(jsonable_encoder(TransversalState(userId="test-user", username="guest", roleId=0, csrfToken = "")))
+    apiToken = "hauApeYNdWgUg4Td0mT38d/TKx1hWX2QdbRc2kXPRi7iYIW9X+SmhnmivFuiPsLNOzaeIDPCpopZaMQE8JCkAA=="
+    transversalStateOnInitialState = TransversalState(userId="ossuser", username="guest", roleId=0, csrfToken = RSA_UTILS.encrypt("ossuser"+apiToken))
+    transversalState = TransversalState(userId="ossuser", username="guest", roleId=0, csrfToken = apiToken)
+    transversalStateStr = str(jsonable_encoder(transversalState))
 
     @classmethod
     def setup_class(cls):    
+        IN_MEMORY_DB_UTILS.getData(KeyValueStoreInfo(identifier=cls.transversalState.userId, key="TOPOSOID_API_TOKEN", value=""), cls.transversalStateOnInitialState)
         cls.id1 = str(uuid.uuid4())
         cls.id2 = str(uuid.uuid4())
 
     @classmethod
     def teardown_class(cls):
+        IN_MEMORY_DB_UTILS.removeData(KeyValueStoreInfo(identifier=cls.transversalState.userId, key="TOPOSOID_API_TOKEN", value=""), cls.transversalState)
         if os.path.isfile('contents/images/' + cls.id1 + ".jpeg"):
             os.remove('contents/images/' + cls.id1 + ".jpeg")
         if os.path.isfile('contents/images/' + cls.id2 + ".jpeg"):    
@@ -62,7 +70,7 @@ class TestToposoidContentsAdminWeb(object):
         shutil.copy("IMAGE_TEST.jpg",target)
 
         with open(target, "rb") as f:
-            response = self.client.post("/transferFile", headers={"X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},files={"uploadfile": (target.split('/')[-1], f, "image/jpeg")})
+            response = self.client.post("/transferFile", headers={"X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},files={"uploadfile": (target.split('/')[-1], f, "image/jpeg")})
         assert response.status_code == status.HTTP_200_OK
         statusInfo = parse_obj_as(StatusInfo, response.json())
         assert(statusInfo.status == "OK")        
@@ -75,7 +83,7 @@ class TestToposoidContentsAdminWeb(object):
         shutil.copy("IMAGE_TEST.jpg",f"contents/temporaryUse/{featureId}!IMAGE_TEST.jpg" )
 
         response = self.client.post("/registerImage",
-                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                             json={
                                 "id": self.id1,
                                 "imageReference":{
@@ -104,7 +112,7 @@ class TestToposoidContentsAdminWeb(object):
         shutil.copy("IMAGE_TEST.jpg",f"contents/temporaryUse/{featureId}!IMAGE_TEST.jpg" )
 
         response = self.client.post("/registerImage",
-                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                             json={
                                 "id": self.id1,
                                 "imageReference":{
@@ -134,7 +142,7 @@ class TestToposoidContentsAdminWeb(object):
         shutil.copy("IMAGE_TEST.jpg",f"contents/temporaryUse/{featureId}!IMAGE_TEST.jpg" )
 
         response = self.client.post("/convertImage",
-                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                             json={
                                 "id": featureId,
                                 "imageReference":{
@@ -163,7 +171,7 @@ class TestToposoidContentsAdminWeb(object):
         shutil.copy("TABLE_TEST.xlsx",f"contents/temporaryUse/{featureId}!TABLE_TEST.xlsx" )
 
         response = self.client.post("/registerTable",
-                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                             json={
                                 "id": self.id1,
                                 "tableReference":{
@@ -196,7 +204,7 @@ class TestToposoidContentsAdminWeb(object):
         
 
         response = self.client.post("/registerTable",
-                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                             json={
                                 "id": self.id1,
                                 "tableReference":{
@@ -229,7 +237,7 @@ class TestToposoidContentsAdminWeb(object):
         
 
         response = self.client.post("/registerTable",
-                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                             json={
                                 "id": self.id1,
                                 "tableReference":{
@@ -261,7 +269,7 @@ class TestToposoidContentsAdminWeb(object):
         shutil.copy("TABLE_TEST.xlsx",f"contents/temporaryUse/{featureId}!TABLE_TEST.xlsx" )
 
         response = self.client.post("/convertTable",
-                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                             json={
                                 "id": featureId,
                                 "tableReference":{
@@ -294,7 +302,7 @@ class TestToposoidContentsAdminWeb(object):
         shutil.copy("TABLE_TEST.xlsx",f"contents/temporaryUse/{featureId}!JAPANESE_TEST_TABLE.tsv" )
 
         response = self.client.post("/convertTable",
-                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                            headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                             json={
                                 "id": featureId,
                                 "tableReference":{
@@ -329,11 +337,11 @@ class TestToposoidContentsAdminWeb(object):
         document = Document(documentId = "", filename = "", url=f"{os.environ['TOPOSOID_CONTENTS_URL']}temporaryUse/{documentId}.pdf", size=0)
         
         response = self.client.post("/registerDocument", 
-                                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                                     json=jsonable_encoder(document))
         assert response.status_code == status.HTTP_200_OK
         registDocumentContentResult = RegisteredDocumentContentResult.parse_obj(response.json())
-        documentAnalysisResultHistories = searchDocumentAnalysisResultHistoryByDocumentIdAndStateId(registDocumentContentResult.document.documentId, UPLOAD_COMPLETED, self.transversalState)
+        documentAnalysisResultHistories = searchDocumentAnalysisResultHistoryByDocumentIdAndStateId(registDocumentContentResult.document.documentId, UPLOAD_COMPLETED, self.transversalStateStr)
         assert len(documentAnalysisResultHistories) == 1
         assert documentAnalysisResultHistories[0].documentId == registDocumentContentResult.document.documentId
         assert documentAnalysisResultHistories[0].stateId == UPLOAD_COMPLETED
@@ -344,21 +352,21 @@ class TestToposoidContentsAdminWeb(object):
     def test_analyzePdfDocument2(self):
 
         with open("DOCUMENT1.pdf", "rb") as f:
-            response = self.client.post("/uploadDocumentFile", headers={"X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},files={"uploadfile": ("DOCUMENT1.pdf", f, "application/pdf")})
+            response = self.client.post("/uploadDocumentFile", headers={"X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},files={"uploadfile": ("DOCUMENT1.pdf", f, "application/pdf")})
         assert response.status_code == status.HTTP_200_OK        
         documentRegistrationJson = receiveMessage(TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE)
         documentRegistration = DocumentRegistration.parse_raw(documentRegistrationJson)    
-        requestHeaders = {'Content-type': 'application/json', 'X_TOPOSOID_TRANSVERSAL_STATE': self.transversalState}                
+        requestHeaders = {'Content-type': 'application/json', 'X_TOPOSOID_TRANSVERSAL_STATE': self.transversalStateStr}                
         response = self.client.post("/analyzePdfDocument" , json=jsonable_encoder(documentRegistration.document) , headers=requestHeaders) 
         assert response.status_code == status.HTTP_200_OK
         propositions = Propositions.parse_obj(response.json())
         print(len(propositions.propositions))
         with open("CONTRACT2.pdf", "rb") as f:
-            response = self.client.post("/uploadDocumentFile", headers={"X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},files={"uploadfile": ("CONTRACT2.pdf", f, "application/pdf")})
+            response = self.client.post("/uploadDocumentFile", headers={"X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},files={"uploadfile": ("CONTRACT2.pdf", f, "application/pdf")})
         assert response.status_code == status.HTTP_200_OK        
         documentRegistrationJson = receiveMessage(TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE)
         documentRegistration = DocumentRegistration.parse_raw(documentRegistrationJson)    
-        requestHeaders = {'Content-type': 'application/json', 'X_TOPOSOID_TRANSVERSAL_STATE': self.transversalState}                
+        requestHeaders = {'Content-type': 'application/json', 'X_TOPOSOID_TRANSVERSAL_STATE': self.transversalStateStr}                
         response = self.client.post("/analyzePdfDocument" , json=jsonable_encoder(documentRegistration.document) , headers=requestHeaders) 
         assert response.status_code == status.HTTP_200_OK
         propositions = Propositions.parse_obj(response.json())
@@ -368,7 +376,7 @@ class TestToposoidContentsAdminWeb(object):
     def test_analyzePdfDocument(self):
 
         #with open("JAPANESE_DOCUMENT_FOR_TEST.pdf", "rb") as f:
-        #    response = self.client.post("/uploadDocumentFile", headers={"X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},files={"uploadfile": ("DOCUMENT_FOR_TEST.pdf", f, "application/pdf")})
+        #    response = self.client.post("/uploadDocumentFile", headers={"X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},files={"uploadfile": ("DOCUMENT_FOR_TEST.pdf", f, "application/pdf")})
         #assert response.status_code == status.HTTP_200_OK        
         documentId = str(uuid.uuid4())
         target = f"contents/temporaryUse/{documentId}.pdf"
@@ -376,7 +384,7 @@ class TestToposoidContentsAdminWeb(object):
         shutil.copy("JAPANESE_DOCUMENT_FOR_TEST.pdf",f"contents/temporaryUse/{documentId}!JAPANESE_DOCUMENT_FOR_TEST.pdf" )        
         document = Document(documentId = "", filename = "", url=f"{os.environ['TOPOSOID_CONTENTS_URL']}temporaryUse/{documentId}.pdf", size=0)
         response = self.client.post("/registerDocument", 
-                                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                                     json=jsonable_encoder(document))
         assert response.status_code == status.HTTP_200_OK
         registDocumentContentResult = RegisteredDocumentContentResult.parse_obj(response.json())        
@@ -384,11 +392,11 @@ class TestToposoidContentsAdminWeb(object):
 
         documentRegistrationJson = receiveMessage(TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE)
         documentRegistration = DocumentRegistration.parse_raw(documentRegistrationJson)    
-        requestHeaders = {'Content-type': 'application/json', 'X_TOPOSOID_TRANSVERSAL_STATE': self.transversalState}                
+        requestHeaders = {'Content-type': 'application/json', 'X_TOPOSOID_TRANSVERSAL_STATE': self.transversalStateStr}                
         response = self.client.post("/analyzePdfDocument" , json=jsonable_encoder(documentRegistration.document) , headers=requestHeaders) 
         assert response.status_code == status.HTTP_200_OK
         propositions = Propositions.parse_obj(response.json())
-        documentAnalysisResultHistories = searchDocumentAnalysisResultHistoryByDocumentIdAndStateId(documentRegistration.document.documentId, ANALYSIS_COMPLETED, self.transversalState)
+        documentAnalysisResultHistories = searchDocumentAnalysisResultHistoryByDocumentIdAndStateId(documentRegistration.document.documentId, ANALYSIS_COMPLETED, self.transversalStateStr)
         assert len(documentAnalysisResultHistories) == 1
         assert documentAnalysisResultHistories[0].documentId == documentRegistration.document.documentId
         assert documentAnalysisResultHistories[0].stateId == ANALYSIS_COMPLETED
@@ -401,12 +409,12 @@ class TestToposoidContentsAdminWeb(object):
         propositionId1 = str(uuid.uuid4())
         propositionId2 = str(uuid.uuid4())
         propositionId3 = str(uuid.uuid4())
-        addDocumentAnalysisResultHistory(stateId = 5, documentId = documentId, originalFilename = "test.pdf", transversalStateJson = self.transversalState, totalSeparatedNumber=3)
-        addKnowledgeRegisterHistory(stateId = 1, documentId= documentId, sequentialNumber=1, propositionId=propositionId1, sentences="これはテスト1です。", json="{}", transversalStateJson=self.transversalState)
-        addKnowledgeRegisterHistory(stateId = 1, documentId= documentId, sequentialNumber=2, propositionId=propositionId2, sentences="これはテスト2です。", json="{}", transversalStateJson=self.transversalState)
-        addKnowledgeRegisterHistory(stateId = 1, documentId= documentId, sequentialNumber=3, propositionId=propositionId3, sentences="これはテスト3です。", json="{}", transversalStateJson=self.transversalState)
+        addDocumentAnalysisResultHistory(stateId = 5, documentId = documentId, originalFilename = "test.pdf", transversalStateJson = self.transversalStateStr, totalSeparatedNumber=3)
+        addKnowledgeRegisterHistory(stateId = 1, documentId= documentId, sequentialNumber=1, propositionId=propositionId1, sentences="これはテスト1です。", json="{}", transversalStateJson=self.transversalStateStr)
+        addKnowledgeRegisterHistory(stateId = 1, documentId= documentId, sequentialNumber=2, propositionId=propositionId2, sentences="これはテスト2です。", json="{}", transversalStateJson=self.transversalStateStr)
+        addKnowledgeRegisterHistory(stateId = 1, documentId= documentId, sequentialNumber=3, propositionId=propositionId3, sentences="これはテスト3です。", json="{}", transversalStateJson=self.transversalStateStr)
         response = self.client.post("/getTotalPropositionCount",
-                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                     json={"documentId":documentId, "count":0}
         )
         assert response.status_code == 200
@@ -414,7 +422,7 @@ class TestToposoidContentsAdminWeb(object):
         assert knowledgeRegisterHistoryCount.count == 3
 
         response = self.client.post("/getAnalyzedPropositionCount",
-                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                     json={"documentId":documentId, "count":0}
         )
         assert response.status_code == 200
@@ -423,12 +431,12 @@ class TestToposoidContentsAdminWeb(object):
 
     def test_latestAnalyzedState(self):
         documentId = str(uuid.uuid4())
-        addDocumentAnalysisResultHistory(stateId = 1, documentId = documentId, originalFilename = "test.pdf", transversalStateJson = self.transversalState, totalSeparatedNumber=3)
-        addDocumentAnalysisResultHistory(stateId = 2, documentId = documentId, originalFilename = "test.pdf", transversalStateJson = self.transversalState, totalSeparatedNumber=3)
-        addDocumentAnalysisResultHistory(stateId = 3, documentId = documentId, originalFilename = "test.pdf", transversalStateJson = self.transversalState, totalSeparatedNumber=3)
+        addDocumentAnalysisResultHistory(stateId = 1, documentId = documentId, originalFilename = "test.pdf", transversalStateJson = self.transversalStateStr, totalSeparatedNumber=3)
+        addDocumentAnalysisResultHistory(stateId = 2, documentId = documentId, originalFilename = "test.pdf", transversalStateJson = self.transversalStateStr, totalSeparatedNumber=3)
+        addDocumentAnalysisResultHistory(stateId = 3, documentId = documentId, originalFilename = "test.pdf", transversalStateJson = self.transversalStateStr, totalSeparatedNumber=3)
 
         response = self.client.post("/getLatestDocumentAnalysisState",
-                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalState},
+                    headers={"Content-Type": "application/json", "X_TOPOSOID_TRANSVERSAL_STATE": self.transversalStateStr},
                     json={"stateId":0, "documentId":documentId, "originalFilename": "", "totalSeparatedNumber":-1}
         )
         assert response.status_code == 200

@@ -26,7 +26,7 @@ import cv2
 
 import os
 import traceback
-from middleware import ErrorHandlingMiddleware
+#from middleware import ErrorHandlingMiddleware
 from fastapi.staticfiles import StaticFiles
 import shutil
 #import uuid
@@ -41,6 +41,7 @@ import pandas as pd
 import numpy as np
 import io
 import csv
+from ToposoidCommon.ErrorHandlingMiddleware import ErrorHandlingMiddleware
 
 LOG = tc.LogUtils(__name__)
 ID_GENERATOR = tc.IdUtils()

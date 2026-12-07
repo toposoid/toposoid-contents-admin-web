@@ -26,7 +26,8 @@ RUN apt-get update && apt-get upgrade -y \
 && cd /app/toposoid-contents-admin-web \
 && uv sync \
 && uv add git+https://github.com/toposoid/toposoid-python-lib.git@${TARGET_BRANCH}#egg=ToposoidCommon \
-&& uv add /tmp/toposoid-pdf-analyzer --editable
+&& uv add /tmp/toposoid-pdf-analyzer --editable \
+&& mkdir -p /tmp/share
 
 
 RUN echo "* * * * * root find /app/toposoid-contents-admin-web/contents/temporaryUse/* -name '*' -mmin +10 -delete" >> /etc/crontab \
