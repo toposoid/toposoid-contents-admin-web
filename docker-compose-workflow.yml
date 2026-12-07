@@ -16,8 +16,15 @@ services:
       - TOPOSOID_MQ_KNOWLEDGE_REGISTER_QUENE=toposoid-knowledge-register-queue.fifo
       - TOPOSOID_PDF_SERVICES_CLIENT_ID=__##YOUR_ADOBE_PDF_SERVICES_CLIENT_ID##__
       - TOPOSOID_PDF_SERVICES_CLIENT_SECRET=__##YOUR_ADOBE_PDF_SERVICES_CLIENT_SECRET##__
+      - TOPOSOID_IN_MEMORY_DB_WEB_HOST=data-accessor-redis-web 
+      - TOPOSOID_IN_MEMORY_DB_WEB_PORT=9015 
     ports:
       - 9012:9012
+    depends_on:
+      - data-accessor-redis-web
+    volumes:
+      - keyshare:/tmp/share    
+
   elasticmq:
     image: toposoid/toposoid-elasticmq:0.7-SNAPSHOT
     ports:
@@ -47,4 +54,25 @@ services:
       - 9016:9016
     depends_on:
       - mysql
+  redis:
+    #restart: always
+    image: redis:7.2
+    ports:
+      - "6379:6379"
 
+  data-accessor-redis-web:
+    image: toposoid/data-accessor-redis-web:0.7-SNAPSHOT
+    environment:
+      - PRIVATE_IP_ADDRESS=data-accessor-redis-web
+      - TOPOSOID_IN_MEMORY_DB_HOST=redis
+      - TOPOSOID_IN_MEMORY_DB_PORT=6379
+      - PLAY_HTTP_PORT=9015
+    ports:
+      - "9015:9015"
+    depends_on:
+      - redis
+    volumes:
+      - keyshare:/tmp/share    
+
+volumes:
+  keyshare:
