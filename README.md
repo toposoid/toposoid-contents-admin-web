@@ -10,18 +10,19 @@ This microservice is responsible for managing content. Specifically, this includ
 ## Dependency in toposoid Project
 
 ## Requirements
-* Docker version 20.10.x, or later
-* docker-compose version 1.22.x
+* Docker version 29.4.x, or later
+* docker-compose version 5.1.x
 
 ## Recommended Environment For Standalone
-* Required: at least 1.61G of HDD(Docker Image Size)
+* Required: at least 4.39G of HDD(Docker Image Size)
 
 ## Setup For Standalone
 ```bssh
-docker-compose up
+docker compose up
 ```
 The first startup takes a long time until docker pull finishes.
 ## Usage
+- Execute the following on the Docker host.
 * This API reads the image of the URL, processes the image, and returns the URL managed by Toposoid.
 ```bash
 #ex
