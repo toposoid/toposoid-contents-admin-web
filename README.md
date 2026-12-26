@@ -46,7 +46,7 @@ TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /
     "id": "d64f48da-0efb-4bf8-b1d4-75a5fa7cec72",
     "tableReference": {
         "reference": {
-            "url": "'"$URL"'",
+            "url": "'$URL'",
             "surface": "データが",
             "surfaceIndex": "0",
             "isWholeSentence": false,
