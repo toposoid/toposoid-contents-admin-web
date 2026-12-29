@@ -3,7 +3,7 @@ This is a WEB API that works as a microservice within the Toposoid project.
 Toposoid is a knowledge base construction platform.(see [Toposoid　Root Project](https://github.com/toposoid/toposoid.git))
 This microservice is responsible for managing content. Specifically, this includes image management. outputs the result in JSON.
 
-[![Test And Build](https://github.com/toposoid/toposoid-contents-admin-web/actions/workflows/action.yml/badge.svg)](https://github.com/toposoid/toposoid-contents-admin-web/actions/workflows/action.yml)
+[![Test And Build](https://github.com/toposoid/toposoid-contents-admin-web/actions/workflows/action-main.yml/badge.svg)](https://github.com/toposoid/toposoid-contents-admin-web/actions/workflows/action-main.yml)
 
 ## Dependency in toposoid Project
 
@@ -24,7 +24,7 @@ The first startup takes a long time until docker pull finishes.
 - In Toposoid, it is a prerequisite that all content be registered in advance using a dedicated file uploader (toposoid-file-upload-facade-web).
 ```bash
 #Rgister Image(The same applies to the convertImage API.)
-TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-contents-admin-web/ {print $1}') bash -c "cd /app/toposoid-contents-admin-web && ./get_test_token.sh") && IMAGE_JSON=$(curl -X POST http://localhost:9024/upload   -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser","username":"guest","roleId":0,"csrfToken":"'$TOKEN'"}' -F "featureType=1"   -F "url=http://images.cocodataset.org/val2017/000000039769.jpg") && URL=$(echo "$IMAGE_JSON" | grep -o '"url": *"[^"]*"' | sed 's/"url": *"\([^"]*\)"/\1/') && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
+TOKEN=$(docker exec -i $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-contents-admin-web/ {print $1}') bash -c "cd /app/toposoid-contents-admin-web && ./get_test_token.sh") && IMAGE_JSON=$(curl -X POST http://localhost:9024/upload   -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser","username":"guest","roleId":0,"csrfToken":"'$TOKEN'"}' -F "featureType=1"   -F "url=http://images.cocodataset.org/val2017/000000039769.jpg") && URL=$(echo "$IMAGE_JSON" | grep -o '"url": *"[^"]*"' | sed 's/"url": *"\([^"]*\)"/\1/') && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
     "id": "d64f48da-0efb-4bf8-b1d4-75a5fa7cec72",
     "imageReference":{
     "reference": {
@@ -42,7 +42,7 @@ TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /
 }' http://localhost:9012/registerImage
 
 #Rgister Table(The same applies to the convertTable API.)
-TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-contents-admin-web/ {print $1}') bash -c "cd /app/toposoid-contents-admin-web && ./get_test_token.sh") && TABLE_JSON=$(curl -X POST http://localhost:9024/upload   -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser","username":"guest","roleId":0,"csrfToken":"'$TOKEN'"}' -F "featureType=2"   -F "url=https://www.e-stat.go.jp/stat-search/file-download?statInfId=000001086170&fileKind=0") && URL=$(echo "$TABLE_JSON" | grep -o '"url": *"[^"]*"' | sed 's/"url": *"\([^"]*\)"/\1/') && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
+TOKEN=$(docker exec -i $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-contents-admin-web/ {print $1}') bash -c "cd /app/toposoid-contents-admin-web && ./get_test_token.sh") && TABLE_JSON=$(curl -X POST http://localhost:9024/upload   -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser","username":"guest","roleId":0,"csrfToken":"'$TOKEN'"}' -F "featureType=2"   -F "url=https://www.e-stat.go.jp/stat-search/file-download?statInfId=000001086170&fileKind=0") && URL=$(echo "$TABLE_JSON" | grep -o '"url": *"[^"]*"' | sed 's/"url": *"\([^"]*\)"/\1/') && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
     "id": "d64f48da-0efb-4bf8-b1d4-75a5fa7cec72",
     "tableReference": {
         "reference": {
@@ -62,7 +62,7 @@ TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /
 
 #Rgister Document
 #The example below shows the registration of a file named `JAPANESE_DOCUMENT_FOR_TEST.pdf`, located in the root directory of the `toposoid-contents-admin-web` repository.
-TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-contents-admin-web/ {print $1}') bash -c "cd /app/toposoid-contents-admin-web && ./get_test_token.sh") && DOC_JSON=$(curl -X POST -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -F "uploadfile=@./JAPANESE_DOCUMENT_FOR_TEST.pdf" -F "featureType=5"   -F "url="  http://localhost:9024/upload) && URL=$(echo "$DOC_JSON" | grep -o '"url": *"[^"]*"' | sed 's/"url": *"\([^"]*\)"/\1/') && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
+TOKEN=$(docker exec -i $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-contents-admin-web/ {print $1}') bash -c "cd /app/toposoid-contents-admin-web && ./get_test_token.sh") && DOC_JSON=$(curl -X POST -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -F "uploadfile=@./JAPANESE_DOCUMENT_FOR_TEST.pdf" -F "featureType=5"   -F "url="  http://localhost:9024/upload) && URL=$(echo "$DOC_JSON" | grep -o '"url": *"[^"]*"' | sed 's/"url": *"\([^"]*\)"/\1/') && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
   "documentId": "",
   "filename": "",
   "url": "'$URL'",
