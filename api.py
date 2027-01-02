@@ -1,15 +1,15 @@
 '''
   Copyright (C) 2025  Linked Ideal LLC.[https://linked-ideal.com/]
- 
+
   This program is free software: you can redistribute it and/or modify
   it under the terms of the GNU Affero General Public License as
   published by the Free Software Foundation, version 3.
- 
+
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
   GNU Affero General Public License for more details.
- 
+
   You should have received a copy of the GNU Affero General Public License
   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 '''
@@ -49,7 +49,7 @@ TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE = os.environ["TOPOSOID_MQ_DOCUMENT_ANALYSIS_
 
 app = FastAPI(
     title="toposoid-contents-admin-web",
-    version="0.6-SNAPSHOT"
+    version="0.7"
 )
 app.add_middleware(ErrorHandlingMiddleware)
 
@@ -68,18 +68,18 @@ async def transferFile(uploadfile: UploadFile = File(...), X_TOPOSOID_TRANSVERSA
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
     try:
         with open(f"contents/temporaryUse/{uploadfile.filename}", 'w+b') as buffer:
-            shutil.copyfileobj(uploadfile.file, buffer)    
+            shutil.copyfileobj(uploadfile.file, buffer)
         LOG.info(f"File transfer was completed. {uploadfile.filename}", transversalState)
         return JSONResponse(content=jsonable_encoder(StatusInfo(status="OK", message="")))
     except Exception as e:
-        LOG.error(traceback.format_exc(), transversalState)          
+        LOG.error(traceback.format_exc(), transversalState)
         return JSONResponse(content=jsonable_encoder(StatusInfo(status="ERROR", message=f"{e}")))
 
 @app.post("/registerImage",
           summary='register image file')
 def registerImage(knowledgeForImage:KnowledgeForImage, X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
-    try:                   
+    try:
         #ファイルはknowledgeForImage.imageReference.reference.urlに保存されている前提
         #if not knowledgeForImage.imageReference.reference.isWholeSentence:
         target, x, y, w, h = convertImageSize(knowledgeForImage)
@@ -100,7 +100,7 @@ def registerImage(knowledgeForImage:KnowledgeForImage, X_TOPOSOID_TRANSVERSAL_ST
           summary='register table file')
 def registerTable(knowledgeForTable:KnowledgeForTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
-    try:                   
+    try:
         #ファイルはknowledgeForTable.tableReference.reference.urlに保存されている前提
         #if not knowledgeForTable.tableReference.reference.isWholeSentence:
         target = convertTable2Tsv(knowledgeForTable, transversalState)
@@ -120,7 +120,7 @@ def registerTable(knowledgeForTable:KnowledgeForTable, X_TOPOSOID_TRANSVERSAL_ST
           summary='convert image file')
 def convertImage(knowledgeForImage:KnowledgeForImage, X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
-    try:                   
+    try:
         #ファイルはknowledgeForImage.imageReference.reference.urlに保存されている前提
         #if not knowledgeForImage.imageReference.reference.isWholeSentence:
         target, x, y, w, h = convertImageSize(knowledgeForImage)
@@ -141,7 +141,7 @@ def convertImage(knowledgeForImage:KnowledgeForImage, X_TOPOSOID_TRANSVERSAL_STA
           summary='convert table file')
 def convertTable(knowledgeForTable:KnowledgeForTable, X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
-    try:                   
+    try:
         #ファイルはknowledgeForTable.tableReference.reference.urlに保存されている前提
         #if not knowledgeForTable.tableReference.reference.isWholeSentence:
         target = convertTable2Tsv(knowledgeForTable, transversalState)
@@ -160,23 +160,23 @@ def convertTable(knowledgeForTable:KnowledgeForTable, X_TOPOSOID_TRANSVERSAL_STA
           summary='register document file')
 def registerDocument(document: Document, X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
-    try:        
+    try:
         #ファイルはdocument.urlに保存されている前提
         document.documentId = ID_GENERATOR.generateId()
         target = "contents/" + document.url.replace(os.environ["TOPOSOID_CONTENTS_URL"], "")
         originalFilename = getOriginalFilename(FeatureType.DOCUMENT, target)
         document.size = os.path.getsize(target)
-        document.url = save(FeatureType.DOCUMENT, document.documentId, target) 
-        #filepath = "contents/" + document.url.replace(os.environ["TOPOSOID_CONTENTS_URL"], "")  
-        #document.filename = f"{document.documentId}.{filepath.split('.')[-1]}"        
+        document.url = save(FeatureType.DOCUMENT, document.documentId, target)
+        #filepath = "contents/" + document.url.replace(os.environ["TOPOSOID_CONTENTS_URL"], "")
+        #document.filename = f"{document.documentId}.{filepath.split('.')[-1]}"
         if getOriginalFilename == "":
             #TODO:もしURLからドキュメントを取得することがあればそのURLを設定する？
             document.filename = ""
         else:
-            document.filename = originalFilename        
-        
+            document.filename = originalFilename
+
         #Publish to document-analysis-subscriber. Register information in mysql instead of pushing unnecessary things to MQ
-        addDocumentAnalysisResultHistory(UPLOAD_COMPLETED, document.documentId, document.filename, X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))                
+        addDocumentAnalysisResultHistory(UPLOAD_COMPLETED, document.documentId, document.filename, X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
         requestJson = str(jsonable_encoder(DocumentRegistration(document=document, transversalState=transversalState))).replace("'", "\"")
         sendMessage(TOPOSOID_MQ_DOCUMENT_ANALYSIS_QUENE, requestJson)
         LOG.info(f"Saving Document completed.[url:{document.url}]", transversalState)
@@ -188,19 +188,19 @@ def registerDocument(document: Document, X_TOPOSOID_TRANSVERSAL_STATE: Optional[
 @app.post("/analyzePdfDocument")
 def analyzePdfDocument(document: Document, X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
-    try:   
+    try:
         filename = f"contents/documents/{document.documentId}.pdf"
         pdf2Knowledge = Pdf2Knowledge()
-        propositions:Propositions = pdf2Knowledge.pdf2Knowledge(document.documentId, filename, transversalState, 0.03, 0.03, isTest=False)        
-        #アップロードされたファイル名と実ファイル名が異なるので補正    
+        propositions:Propositions = pdf2Knowledge.pdf2Knowledge(document.documentId, filename, transversalState, 0.03, 0.03, isTest=False)
+        #アップロードされたファイル名と実ファイル名が異なるので補正
         for kwnoledgeList in propositions.propositions:
             for knowledge in kwnoledgeList:
-                knowledge.knowledgeForDocument.filename = document.filename        
+                knowledge.knowledgeForDocument.filename = document.filename
         addDocumentAnalysisResultHistory(ANALYSIS_COMPLETED, document.documentId, document.filename, X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""), totalSeparatedNumber=len(propositions.propositions))
         LOG.info(f"Pdf Analysis completed.", transversalState)
         return JSONResponse(content=jsonable_encoder(propositions))
     except Exception as e:
-        LOG.error(traceback.format_exc(), transversalState)          
+        LOG.error(traceback.format_exc(), transversalState)
 
 
 @app.post("/getTotalPropositionCount")
@@ -211,8 +211,8 @@ def getTotalPropositionCount(knowledgeRegisterHistoryCount:KnowledgeRegisterHist
         LOG.info(f"Get the total count of propositions completed.[documentId:{knowledgeRegisterHistoryCount.documentId}]", transversalState)
         return JSONResponse(content=jsonable_encoder(result))
     except Exception as e:
-        LOG.error(traceback.format_exc(), transversalState)          
-    
+        LOG.error(traceback.format_exc(), transversalState)
+
 @app.post("/getAnalyzedPropositionCount")
 def getAnalyzedPropositionCount(knowledgeRegisterHistoryCount:KnowledgeRegisterHistoryCount, X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
@@ -221,7 +221,7 @@ def getAnalyzedPropositionCount(knowledgeRegisterHistoryCount:KnowledgeRegisterH
         LOG.info(f"Get the analyzed count of propositions completed.[documentId:{knowledgeRegisterHistoryCount.documentId}]", transversalState)
         return JSONResponse(content=jsonable_encoder(result))
     except Exception as e:
-        LOG.error(traceback.format_exc(), transversalState)          
+        LOG.error(traceback.format_exc(), transversalState)
 
 @app.post("/getLatestDocumentAnalysisState")
 def getLatestDocumentAnalysisState(documentAnalysisResultHistoryRecord:DocumentAnalysisResultHistoryRecord, X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
@@ -231,12 +231,12 @@ def getLatestDocumentAnalysisState(documentAnalysisResultHistoryRecord:DocumentA
         LOG.info(f"Get the analyzed state completed.[documentId:{documentAnalysisResultHistoryRecord.documentId}]", transversalState)
         return JSONResponse(content=jsonable_encoder(result))
     except Exception as e:
-        LOG.error(traceback.format_exc(), transversalState)          
+        LOG.error(traceback.format_exc(), transversalState)
 
 
 
 def save(featureType, featureId, target):
-    #ファイルの存在を確認    
+    #ファイルの存在を確認
     if not os.path.exists(target):
         raise Exception(f"The uploaded file does not exist. {target}")
 
@@ -308,26 +308,26 @@ def convertTable2Tsv(knowledgeForTable:KnowledgeForTable, transversalState):
     target = "contents/" +knowledgeForTable.tableReference.reference.url.replace(os.environ["TOPOSOID_CONTENTS_URL"], "")
     input = knowledgeForTable.tableReference
     #Excelかテキストかそれ以外かを見分ける
-    mime = magic.from_file(target, mime=True)    
+    mime = magic.from_file(target, mime=True)
     if mime == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
         if len(input.skipRowList) == 0:
             try:
                 if input.sheetNameForExcel == "":
-                    df = pd.read_excel(target, skiprows=input.skipHeaderRows, header=list(range(input.multiHeaderRows))) 
+                    df = pd.read_excel(target, skiprows=input.skipHeaderRows, header=list(range(input.multiHeaderRows)))
                 else:
-                    df = pd.read_excel(target, skiprows=input.skipHeaderRows, header=list(range(input.multiHeaderRows)), sheet_name=input.sheetNameForExcel) 
+                    df = pd.read_excel(target, skiprows=input.skipHeaderRows, header=list(range(input.multiHeaderRows)), sheet_name=input.sheetNameForExcel)
             except Exception as e:
                 LOG.warning(f"Failed to load table data using the specified options. Adjusting options to attempt recovery. {e}", transversalState)
-                df = pd.read_excel(target, skiprows=input.skipHeaderRows) 
-        else: 
+                df = pd.read_excel(target, skiprows=input.skipHeaderRows)
+        else:
             try:
                 if input.sheetNameForExcel == "":
-                    df = pd.read_excel(target, skiprows=input.skipRowList, header=list(range(input.multiHeaderRows))) 
+                    df = pd.read_excel(target, skiprows=input.skipRowList, header=list(range(input.multiHeaderRows)))
                 else:
-                    df = pd.read_excel(target, skiprows=input.skipRowList, header=list(range(input.multiHeaderRows)), sheet_name=input.sheetNameForExcel) 
+                    df = pd.read_excel(target, skiprows=input.skipRowList, header=list(range(input.multiHeaderRows)), sheet_name=input.sheetNameForExcel)
             except Exception as e:
                 LOG.warning(f"Failed to load table data using the specified options. Adjusting options to attempt recovery. {e}", transversalState)
-                df = pd.read_excel(target, skiprows=input.skipRowList) 
+                df = pd.read_excel(target, skiprows=input.skipRowList)
 
         os.remove(target)
         convert_filaname = ".".join(list(target.split('.'))[:-1]) + ".tsv"
@@ -345,14 +345,14 @@ def convertTable2Tsv(knowledgeForTable:KnowledgeForTable, transversalState):
         ##Remove all NA rows
         df = df.dropna(how='all')
 
-        df.to_csv(convert_filaname, index = False, sep='\t', header=False, encoding="utf-8")  
+        df.to_csv(convert_filaname, index = False, sep='\t', header=False, encoding="utf-8")
         for col in df.columns:
             if df[col].dtype == 'object':
                 df[col] = df[col].astype(str)
-        df.to_parquet(".".join(list(target.split('.'))[:-1]) + ".parquet", index=False)        
+        df.to_parquet(".".join(list(target.split('.'))[:-1]) + ".parquet", index=False)
         return convert_filaname
-            
-    elif mime.startswith('text/'):            
+
+    elif mime.startswith('text/'):
         max_length = 0
         is_variable = False
         foundFirstLine = False
@@ -371,7 +371,7 @@ def convertTable2Tsv(knowledgeForTable:KnowledgeForTable, transversalState):
                 foundFirstLine = True
 
             """
-            reader = csv.reader(f)            
+            reader = csv.reader(f)
             for i, row in enumerate(reader):
                 if len(input.skipRowList) == 0:
                     if i < input.skipHeaderRows:
@@ -388,24 +388,24 @@ def convertTable2Tsv(knowledgeForTable:KnowledgeForTable, transversalState):
         if is_variable:
             #列が可変長の場合
             if len(input.skipRowList) == 0:
-                df = pd.read_csv(target, skiprows=input.skipHeaderRows, header=None, names=col_names) 
+                df = pd.read_csv(target, skiprows=input.skipHeaderRows, header=None, names=col_names)
             else:
-                df = pd.read_csv(target, skiprows=input.skipRowList, header=None, names=col_names) 
+                df = pd.read_csv(target, skiprows=input.skipRowList, header=None, names=col_names)
         else:
             #ヘッダを認識させられる時は、そうする。
             if len(input.skipRowList) == 0:
                 try:
-                    df = pd.read_csv(target, skiprows=input.skipHeaderRows, header=list(range(input.multiHeaderRows)), sep=None, engine='python')                   
+                    df = pd.read_csv(target, skiprows=input.skipHeaderRows, header=list(range(input.multiHeaderRows)), sep=None, engine='python')
                 except Exception as e:
                     LOG.warning(f"Failed to load table data using the specified options. Adjusting options to attempt recovery. {e}", transversalState)
                     df = pd.read_csv(target, skiprows=input.skipHeaderRows, sep=None, engine='python')
             else:
                 try:
-                    df = pd.read_csv(target, skiprows=input.skipRowList, header=list(range(input.multiHeaderRows)), sep=None, engine='python')  
+                    df = pd.read_csv(target, skiprows=input.skipRowList, header=list(range(input.multiHeaderRows)), sep=None, engine='python')
                 except Exception as e:
                     LOG.warning(f"Failed to load table data using the specified options. Adjusting options to attempt recovery. {e}", transversalState)
                     df = pd.read_csv(target, skiprows=input.skipRowList, sep=None, engine='python')
-                    
+
         os.remove(target)
         convert_filaname = ".".join(list(target.split('.'))[:-1]) + ".tsv"
 
@@ -422,21 +422,21 @@ def convertTable2Tsv(knowledgeForTable:KnowledgeForTable, transversalState):
         df = df.dropna(how='all', axis=1)
         ##Remove all NA rows
         df = df.dropna(how='all')
-        df.to_csv(convert_filaname, index = False, sep='\t', encoding="utf-8")  
+        df.to_csv(convert_filaname, index = False, sep='\t', encoding="utf-8")
 
         for col in df.columns:
             if df[col].dtype == 'object':
                 df[col] = df[col].astype(str)
-        df.to_parquet(".".join(list(target.split('.'))[:-1]) + ".parquet", index=False)   
-             
+        df.to_parquet(".".join(list(target.split('.'))[:-1]) + ".parquet", index=False)
+
         return convert_filaname
     else:
         raise Exception(f"Excluded MIME TYPE{mime}")
 
-    
+
 """
 @app.post("/uploadDocumentFile")
-async def createUploadDocumentFile(uploadfile: UploadFile = File(...), X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):   
+async def createUploadDocumentFile(uploadfile: UploadFile = File(...), X_TOPOSOID_TRANSVERSAL_STATE: Optional[str] = Header(None, convert_underscores=False)):
     transversalState = TransversalState.parse_raw(X_TOPOSOID_TRANSVERSAL_STATE.replace("'", "\""))
     #TODO:tryブロックをつけて例外の時は、mysqlに書き込む。
     id = str(uuid.uuid1())
@@ -445,12 +445,12 @@ async def createUploadDocumentFile(uploadfile: UploadFile = File(...), X_TOPOSOI
     if len(elements) > 1:
         ext = "." + elements[-1]
 
-    path = f'tmp/{id}-{uploadfile.filename}'    
+    path = f'tmp/{id}-{uploadfile.filename}'
     with open(path, 'w+b') as buffer:
-        shutil.copyfileobj(uploadfile.file, buffer)    
+        shutil.copyfileobj(uploadfile.file, buffer)
     size = os.path.getsize(path)
     #TODO:check File
-    shutil.move(path, "contents/documents/%s-%s" % (id, uploadfile.filename))    
+    shutil.move(path, "contents/documents/%s-%s" % (id, uploadfile.filename))
     shutil.copy("contents/documents/%s-%s" % (id, uploadfile.filename),"contents/documents/%s%s" % (id, ext) )
     url = os.environ["TOPOSOID_CONTENTS_URL"] + "documents/" + id + ext
 

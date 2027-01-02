@@ -1,7 +1,7 @@
 version: '3'
 services:
   toposoid-contents-admin-web:
-    image: toposoid-contents-admin-web:0.7-SNAPSHOT
+    image: toposoid-contents-admin-web:0.7
     tty: true
     environment:
       - TOPOSOID_CONTENTS_URL=http://toposoid-contents-admin-web:9012/contents/
@@ -16,22 +16,22 @@ services:
       - TOPOSOID_MQ_KNOWLEDGE_REGISTER_QUENE=toposoid-knowledge-register-queue.fifo
       - TOPOSOID_PDF_SERVICES_CLIENT_ID=__##YOUR_ADOBE_PDF_SERVICES_CLIENT_ID##__
       - TOPOSOID_PDF_SERVICES_CLIENT_SECRET=__##YOUR_ADOBE_PDF_SERVICES_CLIENT_SECRET##__
-      - TOPOSOID_IN_MEMORY_DB_WEB_HOST=data-accessor-redis-web 
-      - TOPOSOID_IN_MEMORY_DB_WEB_PORT=9015 
+      - TOPOSOID_IN_MEMORY_DB_WEB_HOST=data-accessor-redis-web
+      - TOPOSOID_IN_MEMORY_DB_WEB_PORT=9015
     ports:
       - 9012:9012
     depends_on:
       - data-accessor-redis-web
     volumes:
-      - keyshare:/tmp/share    
+      - keyshare:/tmp/share
 
   elasticmq:
-    image: toposoid/toposoid-elasticmq:0.7-SNAPSHOT
+    image: toposoid/toposoid-elasticmq:0.7
     ports:
       - 9324:9324
       - 9325:9325
   mysql:
-    image: toposoid/toposoid-rdb:0.7-SNAPSHOT
+    image: toposoid/toposoid-rdb:0.7
     environment:
       - MYSQL_DATABASE=toposoiddb
       - MYSQL_USER=toposoid
@@ -41,7 +41,7 @@ services:
     ports:
       - 3306:3306
   data-accessor-mysql-web:
-    image: toposoid/data-accessor-mysql-web:0.7-SNAPSHOT
+    image: toposoid/data-accessor-mysql-web:0.7
     environment:
       - PRIVATE_IP_ADDRESS=data-accessor-mysql-web
       - TOPOSOID_RDB_HOST=mysql
@@ -50,8 +50,8 @@ services:
       - TOPOSOID_JVM_XMX=1g
       - TOPOSOID_JVM_XSS=512k
       - PLAY_HTTP_PORT=9016
-      - TOPOSOID_IN_MEMORY_DB_WEB_HOST=data-accessor-redis-web 
-      - TOPOSOID_IN_MEMORY_DB_WEB_PORT=9015 
+      - TOPOSOID_IN_MEMORY_DB_WEB_HOST=data-accessor-redis-web
+      - TOPOSOID_IN_MEMORY_DB_WEB_PORT=9015
     ports:
       - 9016:9016
     depends_on:
@@ -63,7 +63,7 @@ services:
       - "6379:6379"
 
   data-accessor-redis-web:
-    image: toposoid/data-accessor-redis-web:0.7-SNAPSHOT
+    image: toposoid/data-accessor-redis-web:0.7
     environment:
       - PRIVATE_IP_ADDRESS=data-accessor-redis-web
       - TOPOSOID_IN_MEMORY_DB_HOST=redis
@@ -74,7 +74,7 @@ services:
     depends_on:
       - redis
     volumes:
-      - keyshare:/tmp/share    
+      - keyshare:/tmp/share
 
 volumes:
   keyshare:
